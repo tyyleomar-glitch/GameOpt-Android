@@ -28,8 +28,12 @@ steps:
     with:
       gradle-version: '8.9'
 
-  - name: Preparar Android SDK
-    uses: android-actions/setup-android@v3
+  - name: Preparar Android SDK y aceptar licencias
+    uses: android-actions/setup-android@v4
+    with:
+      accept-android-sdk-licenses: true
+      log-accepted-android-sdk-licenses: false
+      packages: ''
 
   - name: Instalar herramientas Android
     run: |
@@ -46,7 +50,7 @@ steps:
 
       if [ -z "$SETTINGS" ]; then
         echo "ERROR: No se encontró settings.gradle"
-        find extracted -maxdepth 4 -type f
+        find extracted -maxdepth 5 -type f
         exit 1
       fi
 
