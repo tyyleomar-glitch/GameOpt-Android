@@ -2,17 +2,6 @@ name: GameOpt Android APK
 
 on:
 workflow_dispatch:
-push:
-branches:
-- main
-paths:
-- '.zip'
-- '/.gradle'
-- '**/.gradle.kts'
-- '.github/workflows/main.yml'
-
-permissions:
-contents: read
 
 jobs:
 build:
@@ -23,16 +12,16 @@ steps:
   - name: Descargar repositorio
     uses: actions/checkout@v4
 
-  - name: Configurar Java 17
+  - name: Configurar Java
     uses: actions/setup-java@v4
     with:
       distribution: temurin
       java-version: '17'
 
   - name: Configurar Android SDK
-    uses: android-actions/setup-android@v4
+    uses: android-actions/setup-android@v3
 
-  - name: Aceptar licencias e instalar herramientas
+  - name: Instalar herramientas y aceptar licencias
     shell: bash
     run: |
       set -e
@@ -44,41 +33,35 @@ steps:
     with:
       gradle-version: '8.9'
 
-  - name: Extraer proyecto
+  - name: Buscar y extraer ZIP
     shell: bash
     run: |
       set -e
       mkdir -p extracted
-
-      ZIP=$(find . -maxdepth 1 -type f -iname '*.zip' | sort | head -n 1)
+      ZIP=$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)
 
       if [ -z "$ZIP" ]; then
-        echo "ERROR: No se encontró ningún ZIP en la raíz."
+        echo "ERROR: No se encontró el ZIP del proyecto."
         exit 1
       fi
 
-      echo "Proyecto encontrado: $ZIP"
+      echo "ZIP encontrado: $ZIP"
       unzip -o "$ZIP" -d extracted
 
   - name: Detectar proyecto Android
     shell: bash
     run: |
       set -e
-
-      SETTINGS=$(find extracted \
-        -type d \( -name .git -o -name .gradle -o -name build \) -prune -o \
-        -type f \( -name settings.gradle -o -name settings.gradle.kts \) \
-        -print -quit)
+      SETTINGS=$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)
 
       if [ -z "$SETTINGS" ]; then
         echo "ERROR: No se encontró settings.gradle."
-        find extracted -maxdepth 5 -type f | head -100
         exit 1
       fi
 
-      PROJECT_DIR=$(realpath "$(dirname "$SETTINGS")")
+      PROJECT_DIR=$(dirname "$SETTINGS")
       echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-      echo "Proyecto detectado: $PROJECT_DIR"
+      echo "Proyecto: $PROJECT_DIR"
 
   - name: Compilar APK
     shell: bash
@@ -90,14 +73,10 @@ steps:
     shell: bash
     run: |
       set -e
-
-      APK=$(find "$PROJECT_DIR" \
-        -type f \
-        -path '*/build/outputs/apk/debug/*.apk' \
-        -print -quit)
+      APK=$(find "$PROJECT_DIR" -type f -path '*/build/outputs/apk/debug/*.apk' -print -quit)
 
       if [ -z "$APK" ]; then
-        echo "ERROR: No se encontró el APK."
+        echo "ERROR: No se encontró el APK generado."
         exit 1
       fi
 
@@ -105,10 +84,9 @@ steps:
       cp "$APK" artifacts/GameOpt.apk
       ls -lh artifacts/GameOpt.apk
 
-  - name: Guardar APK
+  - name: Descargar APK
     uses: actions/upload-artifact@v4
     with:
       name: GameOpt-APK
       path: artifacts/GameOpt.apk
       if-no-files-found: error
-      retention-days: 14
