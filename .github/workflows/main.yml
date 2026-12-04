@@ -52,13 +52,13 @@ steps:
 
       ZIP=$(find . -maxdepth 1 -type f -iname '*.zip' | sort | head -n 1)
 
-      if [ -n "$ZIP" ]; then
-        echo "Proyecto ZIP encontrado: $ZIP"
-        unzip -o "$ZIP" -d extracted
-      else
-        echo "No se encontró ZIP en la raíz del repositorio."
+      if [ -z "$ZIP" ]; then
+        echo "ERROR: No se encontró ningún ZIP en la raíz."
         exit 1
       fi
+
+      echo "Proyecto encontrado: $ZIP"
+      unzip -o "$ZIP" -d extracted
 
   - name: Detectar proyecto Android
     shell: bash
@@ -76,9 +76,7 @@ steps:
         exit 1
       fi
 
-      PROJECT_DIR=$(dirname "$SETTINGS")
-      PROJECT_DIR=$(realpath "$PROJECT_DIR")
-
+      PROJECT_DIR=$(realpath "$(dirname "$SETTINGS")")
       echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
       echo "Proyecto detectado: $PROJECT_DIR"
 
@@ -88,7 +86,7 @@ steps:
       set -e
       gradle -p "$PROJECT_DIR" --no-daemon clean assembleDebug
 
-  - name: Localizar y preparar APK
+  - name: Preparar APK
     shell: bash
     run: |
       set -e
@@ -99,14 +97,12 @@ steps:
         -print -quit)
 
       if [ -z "$APK" ]; then
-        echo "ERROR: No se encontró el APK generado."
+        echo "ERROR: No se encontró el APK."
         exit 1
       fi
 
       mkdir -p artifacts
       cp "$APK" artifacts/GameOpt.apk
-
-      echo "APK generado correctamente:"
       ls -lh artifacts/GameOpt.apk
 
   - name: Guardar APK
